@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RecruitFlow – Tuyển dụng</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#1d2b43;font:14px system-ui}header{background:#14233b;color:white;padding:18px 5%;font-size:20px;font-weight:750}header small{display:block;font-size:11px;color:#b9c7dc;font-weight:400}.wrap{max-width:1100px;margin:25px auto;padding:0 16px}.panel{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin:14px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{margin:10px 0}.field label{display:block;color:#718096;font-size:12px;margin-bottom:5px}input,select{width:100%;padding:11px;border:1px solid #dce3ed;border-radius:8px;font:inherit}button{border:0;background:#2864dc;color:white;padding:10px 15px;border-radius:8px;font-weight:650;cursor:pointer}.alt{background:#fff;color:#24344e;border:1px solid #dce3ed}.muted{color:#718096}.hidden{display:none!important}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.table{overflow:auto}table{width:100%;border-collapse:collapse;min-width:720px}td,th{text-align:left;padding:10px;border-bottom:1px solid #e6ebf2}th{color:#718096;font-size:12px;background:#f8faff}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.card{padding:14px;border:1px solid #e2e8f0;border-radius:10px;background:white}.num{font-size:26px;font-weight:750}.notice{font-size:12px;color:#718096}@media(max-width:700px){.grid{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head><body>
+<header>RecruitFlow <small>HỆ THỐNG QUẢN LÝ TUYỂN DỤNG</small></header>
+<main class="wrap">
+<section id="setup" class="panel">
+<h2>Thiết lập kết nối Cloud</h2>
+<p>Project Supabase đã được cấu hình sẵn. Trước khi đăng nhập, hãy chạy file <b>supabase/schema.sql</b> trong SQL Editor của dự án để tạo bảng và chính sách bảo mật.</p>
+<div class="field"><label>Supabase Project URL</label><input id="url" placeholder="https://xxxxxxxx.supabase.co"></div>
+<div class="field"><label>Supabase Publishable / anon key</label><input id="key" placeholder="sb_publishable_... hoặc anon key"></div>
+<button onclick="connect()">Kết nối</button><p id="setupMsg" class="notice"></p>
+</section>
+<section id="login" class="panel hidden" style="max-width:440px;margin:8vh auto">
+<h2>Đăng nhập Admin</h2><div class="field"><label>Email</label><input id="email" type="email"></div><div class="field"><label>Mật khẩu</label><input id="password" type="password"></div><button onclick="signIn()">Đăng nhập</button><p id="loginMsg" class="notice"></p>
+</section>
+<section id="app" class="hidden">
+<div class="row"><div><h1>Tổng quan tuyển dụng</h1><span class="muted" id="who"></span></div><button class="alt" onclick="signOut()">Đăng xuất</button></div>
+<div class="cards"><div class="card">Tổng hồ sơ<div class="num" id="total">0</div></div><div class="card">Đã đến<div class="num" id="arrived">0</div></div><div class="card">Đã đi làm<div class="num" id="working">0</div></div><div class="card">Đủ 10 công<div class="num" id="ten">0</div></div></div>
+<div class="panel"><div class="row"><h2>Danh sách ứng viên</h2><button onclick="loadCandidates()">Làm mới</button></div><div class="table"><table><thead><tr><th>Họ tên</th><th>Điện thoại</th><th>Doanh nghiệp</th><th>Ngày đăng ký</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead><tbody id="tbody"></tbody></table></div></div>
+<div class="panel"><h2>QR đăng ký ứng viên</h2><p class="notice">Sau khi website được triển khai lên hosting HTTPS, QR này sẽ trỏ đến biểu mẫu đăng ký công khai.</p><input id="publicLink" readonly><div style="margin-top:12px"><img id="qr" width="190" alt="QR sẽ hiển thị sau khi website có địa chỉ HTTPS"><button class="alt" onclick="copyLink()">Sao chép đường dẫn</button></div></div>
+</section>
+<section id="apply" class="panel hidden" style="max-width:600px;margin:30px auto">
+<h1>Đăng ký việc làm</h1><p class="muted">Điền thông tin, bộ phận tuyển dụng sẽ liên hệ với bạn.</p>
+<div class="field"><label>Họ và tên *</label><input id="apName" required></div><div class="field"><label>Số điện thoại *</label><input id="apPhone" required></div>
+<div class="field"><label>Doanh nghiệp muốn đăng ký</label><select id="apCompany"><option>SJ TECH KCN VÂN TRUNG</option><option>NEWWING KCN VÂN TRUNG</option><option>FUSHAN VIỆT-HÀN</option><option>SHUNYUN</option><option>LUXSHARE QUANG CHÂU</option><option>LUXSHARE VÂN TRUNG</option></select></div>
+<div class="field"><label>Ghi chú</label><input id="apNote"></div><button onclick="submitApplication()">Gửi đăng ký</button><p id="applyMsg" class="notice"></p>
+</section>
+</main>
+<script>
+const SUPABASE_URL='https://gyuqpxwnrgzeytepegsgd.supabase.co';
+const SUPABASE_KEY='sb_publishable_rhFgNt23PR56c3XXjhOy8Q_pwuqHl6X';
+let supa=null;
+const $=id=>document.getElementById(id);
+function show(id){['setup','login','app','apply'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+function connect(){let u=$('url').value.trim(),k=$('key').value.trim();if(!u||!k){$('setupMsg').textContent='Vui lòng nhập đủ URL và key.';return}localStorage.setItem('rf_url',u);localStorage.setItem('rf_key',k);init(u,k)}
+async function init(u=localStorage.getItem('rf_url'),k=localStorage.getItem('rf_key')){if(!u||!k){show(new URLSearchParams(location.search).has('apply')?'apply':'setup');return}
+$('url').value=u;$('key').value=k;supa=window.supabase.createClient(u,k);
+if(new URLSearchParams(location.search).has('apply')){show('apply');return}
+let {data:{session}}=await supa.auth.getSession();if(session){show('app');$('who').textContent=session.user.email;makeQR();await loadCandidates()}else show('login')}
+async function signIn(){let {error}=await supa.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error){$('loginMsg').textContent=error.message;return}await init()}
+async function signOut(){await supa.auth.signOut();show('login')}
+async function loadCandidates(){let {data,error}=await supa.from('candidates').select('*').order('created_at',{ascending:false});if(error){alert(error.message);return}
+$('total').textContent=data.length;$('arrived').textContent=data.filter(x=>x.status==='Đã đến').length;$('working').textContent=data.filter(x=>x.status==='Đã đi làm').length;$('ten').textContent=data.filter(x=>x.status==='Đủ 10 công').length;
+$('tbody').innerHTML=data.map(x=>`<tr><td>${safe(x.full_name)}</td><td>${safe(x.phone)}</td><td>${safe(x.company)}</td><td>${new Date(x.created_at).toLocaleDateString('vi-VN')}</td><td>${safe(x.status)}</td><td><select onchange="updateStatus('${x.id}',this.value)">${['Đăng ký','Có lịch','Đã đến','Thành công','Đã đi làm','Đủ 10 công','Không đi làm'].map(s=>`<option ${x.status===s?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')}
+async function updateStatus(id,status){let {error}=await supa.from('candidates').update({status}).eq('id',id);if(error)alert(error.message);else loadCandidates()}
+async function submitApplication(){let full_name=$('apName').value.trim(),phone=$('apPhone').value.trim();if(!full_name||!phone){$('applyMsg').textContent='Vui lòng nhập họ tên và số điện thoại.';return}
+let {error}=await supa.from('candidates').insert({full_name,phone,company:$('apCompany').value,note:$('apNote').value,status:'Đăng ký'});$('applyMsg').textContent=error?'Chưa gửi được: '+error.message:'Đăng ký thành công. Cảm ơn bạn!';if(!error){$('apName').value='';$('apPhone').value='';$('apNote').value=''}}
+function makeQR(){let link=location.origin+location.pathname+'?apply=1';$('publicLink').value=link;$('qr').src='https://api.qrserver.com/v1/create-qr-code/?size=300x300&data='+encodeURIComponent(link)}
+function copyLink(){navigator.clipboard.writeText($('publicLink').value);alert('Đã sao chép đường dẫn')}
+function safe(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+init(SUPABASE_URL,SUPABASE_KEY);
+</script></body></html>
