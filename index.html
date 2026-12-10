@@ -18,7 +18,7 @@
 <button onclick="connect()">Kết nối</button><p id="setupMsg" class="notice"></p>
 </section>
 <section id="login" class="panel hidden" style="max-width:440px;margin:8vh auto">
-<h2>Đăng nhập Admin</h2><div class="field"><label>Email</label><input id="email" type="email"></div><div class="field"><label>Mật khẩu</label><input id="password" type="password"></div><button onclick="signIn()">Đăng nhập</button><p id="loginMsg" class="notice"></p>
+<h2>Đăng nhập Admin</h2><div class="field"><label>Email</label><input id="email" type="email"></div><div class="field"><label>Mật khẩu</label><input id="password" type="password"></div><button onclick="signIn()">Đăng nhập</button><button type="button" onclick="sendResetEmail()" class="alt">Quên mật khẩu?</button><p id="loginMsg" class="notice"></p>
 </section>
 <section id="app" class="hidden">
 <div class="row"><div><h1>Tổng quan tuyển dụng</h1><span class="muted" id="who"></span></div><button class="alt" onclick="signOut()">Đăng xuất</button></div>
@@ -32,18 +32,87 @@
 <div class="field"><label>Doanh nghiệp muốn đăng ký</label><select id="apCompany"><option>SJ TECH KCN VÂN TRUNG</option><option>NEWWING KCN VÂN TRUNG</option><option>FUSHAN VIỆT-HÀN</option><option>SHUNYUN</option><option>LUXSHARE QUANG CHÂU</option><option>LUXSHARE VÂN TRUNG</option></select></div>
 <div class="field"><label>Ghi chú</label><input id="apNote"></div><button onclick="submitApplication()">Gửi đăng ký</button><p id="applyMsg" class="notice"></p>
 </section>
+<section id="resetPassword" class="panel hidden" style="max-width:440px;margin:8vh auto">
+  <h2>Đặt mật khẩu mới</h2>
+  <div class="field">
+    <label>Mật khẩu mới</label>
+    <input id="newPassword" type="password" minlength="6">
+  </div>
+  <div class="field">
+    <label>Nhập lại mật khẩu mới</label>
+    <input id="confirmPassword" type="password" minlength="6">
+  </div>
+  <button onclick="saveNewPassword()">Lưu mật khẩu mới</button>
+  <p id="resetMsg" class="notice"></p>
+</section>
 </main>
 <script>
 const SUPABASE_URL='https://gyuqpxwnrgzeytepegsd.supabase.co';
 const SUPABASE_KEY='sb_publishable_rhFgNt23PR56c3XXjhOy8Q_pwuqHl6X';
 let supa=null;
 const $=id=>document.getElementById(id);
-function show(id){['setup','login','app','apply'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+function show(id){['setup','login','app','apply','resetPassword'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
 function connect(){let u=$('url').value.trim(),k=$('key').value.trim();if(!u||!k){$('setupMsg').textContent='Vui lòng nhập đủ URL và key.';return}localStorage.setItem('rf_url',u);localStorage.setItem('rf_key',k);init(u,k)}
 async function init(u=localStorage.getItem('rf_url'),k=localStorage.getItem('rf_key')){if(!u||!k){show(new URLSearchParams(location.search).has('apply')?'apply':'setup');return}
 $('url').value=u;$('key').value=k;supa=window.supabase.createClient(u,k);
+supa.auth.onAuthStateChange((event, session)=>{
+  if(event==='PASSWORD_RECOVERY'){
+    show('resetPassword');
+  }
+});                                                                                       
 if(new URLSearchParams(location.search).has('apply')){show('apply');return}
-let {data:{session}}=await supa.auth.getSession();if(session){show('app');$('who').textContent=session.user.email;makeQR();await loadCandidates()}else show('login')}
+const recovery = location.hash.includes('type=recovery');
+
+let {data:{session}} = await supa.auth.getSession();
+
+if(recovery){
+  show('resetPassword');
+  return;
+}
+
+if(session){
+  show('app');
+  $('who').textContent=session.user.email;
+  makeQR();
+  await loadCandidates();
+}else{
+  show('login');
+}
+async function sendResetEmail(){
+  const email=$('email').value.trim();
+  if(!email){alert('Vui lòng nhập email trước');return}
+  const {error}=await supa.auth.resetPasswordForEmail(email,{
+    redirectTo:'https://recruitflow-phi.vercel.app'
+  });
+  if(error){alert(error.message);return}
+  alert('Đã gửi email khôi phục mật khẩu. Vui lòng kiểm tra Gmail!');
+}
+  async function saveNewPassword(){
+  const password=$('newPassword').value;
+  const confirm=$('confirmPassword').value;
+
+  if(password.length<6){
+    alert('Mật khẩu phải có ít nhất 6 ký tự');
+    return;
+  }
+
+  if(password!==confirm){
+    alert('Hai mật khẩu không khớp');
+    return;
+  }
+
+  const {error}=await supa.auth.updateUser({password});
+
+  if(error){
+    $('resetMsg').textContent=error.message;
+    return;
+  }
+
+  alert('Đổi mật khẩu thành công! Ông hãy đăng nhập lại nhé.');
+  $('newPassword').value='';
+  $('confirmPassword').value='';
+  show('login'); 
+}
 async function signIn(){let {error}=await supa.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error){$('loginMsg').textContent=error.message;return}await init()}
 async function signOut(){await supa.auth.signOut();show('login')}
 async function loadCandidates(){let {data,error}=await supa.from('candidates').select('*').order('created_at',{ascending:false});if(error){alert(error.message);return}
