@@ -22,7 +22,11 @@
 </section>
 <section id="app" class="hidden">
 <div class="row"><div><h1>Tổng quan tuyển dụng</h1><span class="muted" id="who"></span></div><button class="alt" onclick="signOut()">Đăng xuất</button></div>
-<div class="cards"><div class="card">Tổng hồ sơ<div class="num" id="total">0</div></div><div class="card">Đã đến<div class="num" id="arrived">0</div></div><div class="card">Đã đi làm<div class="num" id="working">0</div></div><div class="num" id="ten"></div></div></div>
+<div class="cards">
+  <div class="card">Tổng hồ sơ<div class="num" id="total">0</div></div>
+  <div class="card">Đã đến<div class="num" id="arrived">0</div></div>
+  <div class="card">Đã đi làm<div class="num" id="working">0</div></div>
+</div>
 <div class="panel"><div class="row"><h2>Danh sách ứng viên</h2><button onclick="loadCandidates()">Làm mới</button></div><div class="table"><table><thead><tr><th>Họ tên</th><th>Điện thoại</th><th>Doanh nghiệp</th><th>Ngày đăng ký</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead><tbody id="tbody"></tbody></table></div></div>
 <div class="panel"><h2>QR đăng ký ứng viên</h2><p class="notice">Sau khi website được triển khai lên hosting HTTPS, QR này sẽ trỏ đến biểu mẫu đăng ký công khai.</p><input id="publicLink" readonly><div style="margin-top:12px"><img id="qr" width="190" alt="QR sẽ hiển thị sau khi website có địa chỉ HTTPS"><button class="alt" onclick="copyLink()">Sao chép đường dẫn</button></div></div>
 </section>
