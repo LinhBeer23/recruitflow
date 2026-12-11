@@ -121,7 +121,9 @@ async function sendResetEmail(){
 async function signIn(){let {error}=await supa.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error){$('loginMsg').textContent=error.message;return}await init()}
 async function signOut(){await supa.auth.signOut();show('login')}
 async function loadCandidates(){let {data,error}=await supa.from('candidates').select('*').order('created_at',{ascending:false});if(error){alert(error.message);return}
-$('total').textContent=data.length;$('arrived').textContent=data.filter(x=>x.status==='Đã đến').length;$('working').textContent=data.filter(x=>x.status==='Đã đi làm').length;$('ten').textContent=data.filter(x=>x.status==='Đủ 10 công').length;
+$('total').textContent=data.length;
+$('arrived').textContent=data.filter(x=>x.status==='Đã đến').length;
+$('working').textContent=data.filter(x=>x.status==='Đã đi làm').length;
 $('tbody').innerHTML=data.map(x=>`<tr><td>${safe(x.full_name)}</td><td>${safe(x.phone)}</td><td>${safe(x.company)}</td><td>${new Date(x.created_at).toLocaleDateString('vi-VN')}</td><td>${safe(x.status)}</td><td><select onchange="updateStatus('${x.id}',this.value)">${['Đăng ký','Có lịch','Đã đến','Thành công','Đã đi làm','Đủ 10 công','Không đi làm'].map(s=>`<option ${x.status===s?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')}
 async function updateStatus(id,status){let {error}=await supa.from('candidates').update({status}).eq('id',id);if(error)alert(error.message);else loadCandidates()}
 async function submitApplication(){let full_name=$('apName').value.trim(),phone=$('apPhone').value.trim();if(!full_name||!phone){$('applyMsg').textContent='Vui lòng nhập họ tên và số điện thoại.';return}
